@@ -1,6 +1,7 @@
 import os, time, threading, pygame
 from picamera2 import Picamera2
 os.environ.setdefault("SDL_VIDEODRIVER", "kmsdrm")
+os.environ["LIBCAMERA_LOG_LEVELS"] = "*:ERROR"
 ROTATION = -90   # same number as your other files
 
 # --- screen ---
