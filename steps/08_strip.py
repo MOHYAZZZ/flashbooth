@@ -3,6 +3,7 @@ os.environ.setdefault("SDL_VIDEODRIVER", "kmsdrm")
 os.environ["LIBCAMERA_LOG_LEVELS"] = "*:ERROR"
 from picamera2 import Picamera2
 from PIL import Image, ImageOps, ImageDraw, ImageFont
+from gpiozero import Button, LED
 
 ROTATION = -90          # same number as your other files
 SHOTS = 3               # photos per strip
@@ -30,7 +31,7 @@ cam.start()
 os.makedirs("captures", exist_ok=True)
 os.makedirs("strips", exist_ok=True)
 
-# --- Enter in the SSH window = button ---
+# --- Enter in the SSH window also works as the button ---
 pressed, quitting = threading.Event(), threading.Event()
 def keyboard():
     while True:
@@ -39,6 +40,12 @@ def keyboard():
             return
         pressed.set()
 threading.Thread(target=keyboard, daemon=True).start()
+
+# --- arcade button and its light ---
+button = Button(16)          # pin 36, other side to GND (pin 34)
+button.when_pressed = pressed.set
+light = LED(26)              # pin 37, light - to GND (pin 39)
+light.on()                   # on = ready
 
 # --- drawing helpers ---
 def present():
@@ -49,7 +56,7 @@ def draw_preview():
     frame = cam.capture_array()
     fh, fw = frame.shape[:2]
     img = pygame.image.frombuffer(frame.tobytes(), (fw, fh), "BGR")
-    img = pygame.transform.flip(img, True, False)
+    img = pygame.transform.flip(img, True, False)   # mirror, like a selfie
     s = max(w / fw, h / fh)
     if s != 1:
         img = pygame.transform.scale(img, (int(fw * s), int(fh * s)))
@@ -80,7 +87,7 @@ def take_shot(label):
         overlay(str(int(end - time.time()) + 1), big)
         overlay(label, small, y=40)
         present()
-    canvas.fill((255, 255, 255))
+    canvas.fill((255, 255, 255))   # screen "flash"
     present()
     dest = time.strftime("captures/%Y%m%d-%H%M%S.jpg")
     cam.switch_mode_and_capture_file(still_cfg, dest)
@@ -107,24 +114,31 @@ def make_strip(paths):
     return out
 
 # --- main loop ---
-while not quitting.is_set():
-    draw_preview()
-    overlay("Press the button!", small)
-    present()
-
-    if pressed.is_set():
-        pressed.clear()
-        shots = []
-        for i in range(SHOTS):
-            shots.append(take_shot(f"Photo {i + 1} of {SHOTS}"))
-            show_image(shots[-1])
-            time.sleep(1.5)
-        canvas.fill((0, 0, 0))
-        overlay("Making your strip...", small)
+try:
+    while not quitting.is_set():
+        draw_preview()
+        overlay("Press the button!", small)
         present()
-        strip = make_strip(shots)
-        show_image(strip)
-        time.sleep(6)
 
-cam.stop()
-pygame.quit()
+        if pressed.is_set():
+            pressed.clear()
+            light.blink(on_time=0.2, off_time=0.2)   # flashes while busy
+            shots = []
+            for i in range(SHOTS):
+                shots.append(take_shot(f"Photo {i + 1} of {SHOTS}"))
+                show_image(shots[-1])
+                time.sleep(1.5)
+            canvas.fill((0, 0, 0))
+            overlay("Making your strip...", small)
+            present()
+            strip = make_strip(shots)
+            show_image(strip)
+            time.sleep(6)
+            pressed.clear()   # ignore presses made during the strip
+            light.on()        # ready again
+except KeyboardInterrupt:
+    pass
+finally:
+    light.off()
+    cam.stop()
+    pygame.quit()
