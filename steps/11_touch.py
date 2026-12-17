@@ -4,9 +4,9 @@ os.environ.setdefault("SDL_VIDEODRIVER", "kmsdrm")
 ROTATION = -90      # same number as your other files
 
 # If the dot does not land under your finger, change these one at a time:
-SWAP_XY  = False    # touch moves the dot sideways when you move up/down
+SWAP_XY  = True    # touch moves the dot sideways when you move up/down
 INVERT_X = False    # dot moves left when your finger moves right
-INVERT_Y = False    # dot moves up when your finger moves down
+INVERT_Y = True    # dot moves up when your finger moves down
 
 pygame.init()
 screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
