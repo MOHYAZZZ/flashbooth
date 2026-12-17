@@ -40,6 +40,17 @@ def text(t, x, y, col=(255, 255, 255)):
     img = font.render(t, True, col)
     canvas.blit(img, img.get_rect(center=(x, y)))
 
+def targets():
+    return [(40, 40), (w - 40, 40), (40, h - 40), (w - 40, h - 40), (w // 2, h // 2)]
+
+EXIT = pygame.Rect(w // 2 - 40, h - 75, 80, 50)
+
+def report(cx, cy):
+    """Say in the terminal which numbered circle the touch landed nearest."""
+    d2 = [((cx - x) ** 2 + (cy - y) ** 2, n) for n, (x, y) in enumerate(targets(), 1)]
+    dist, n = min(d2)
+    print(f"   -> red dot landed nearest circle {n} ({dist ** 0.5:.0f} px away)")
+
 dots = []
 running = True
 while running:
@@ -51,27 +62,30 @@ while running:
             cx, cy = to_canvas(sx, sy)
             dots.append((int(cx), int(cy)))
             print(f"finger  screen=({sx:.0f},{sy:.0f})  canvas=({cx:.0f},{cy:.0f})")
+            report(cx, cy)
         elif e.type == pygame.MOUSEBUTTONDOWN and e.button == 1:
             sx, sy = e.pos
             cx, cy = to_canvas(sx, sy)
             dots.append((int(cx), int(cy)))
             print(f"mouse   screen=({sx},{sy})  canvas=({cx:.0f},{cy:.0f})")
+            report(cx, cy)
         elif e.type == pygame.KEYDOWN and e.key == pygame.K_ESCAPE:
             running = False
 
     canvas.fill((20, 20, 30))
-    # targets in the four corners and the middle
-    for x, y in [(40, 40), (w - 40, 40), (40, h - 40), (w - 40, h - 40), (w // 2, h // 2)]:
+    # numbered targets: 1 top-left, 2 top-right, 3 bottom-left, 4 bottom-right, 5 middle
+    for n, (x, y) in enumerate(targets(), 1):
         pygame.draw.circle(canvas, (90, 90, 120), (x, y), 22, 2)
-    text("Touch the circles", w // 2, 90)
+        text(str(n), x, y, (200, 200, 230))
+    text("Touch the circles", w // 2, 100)
     text("Red dot should be", w // 2, h // 2 + 70)
     text("under your finger", w // 2, h // 2 + 100)
-    pygame.draw.rect(canvas, (150, 40, 40), (w - 90, h // 2 - 200, 70, 50))
-    text("EXIT", w - 55, h // 2 - 175)
-    for d in dots[-20:]:
+    pygame.draw.rect(canvas, (150, 40, 40), EXIT)
+    text("EXIT", EXIT.centerx, EXIT.centery)
+    for d in dots[-5:]:
         pygame.draw.circle(canvas, (230, 50, 50), d, 8)
-        if pygame.Rect(w - 90, h // 2 - 200, 70, 50).collidepoint(d):
-            running = False
+    if dots and EXIT.collidepoint(dots[-1]):
+        running = False
     present()
     pygame.time.wait(20)
 
