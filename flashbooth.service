@@ -1,0 +1,14 @@
+[Unit]
+Description=Flashbooth photobooth
+After=multi-user.target
+
+[Service]
+User=mohyaz
+WorkingDirectory=/home/mohyaz/flashbooth
+ExecStart=/usr/bin/python3 steps/10_booth.py
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
